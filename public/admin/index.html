@@ -26,6 +26,7 @@
       <nav>
         <button type="button" data-view="dashboard" class="nav active">Dashboard</button>
         <button type="button" data-view="connections" class="nav">Connections</button>
+        <button type="button" data-view="data" class="nav">Data editor</button>
         <button type="button" data-view="logs" class="nav">Logs</button>
         <button type="button" data-view="graph" class="nav">REST graph</button>
         <button type="button" data-view="stats" class="nav">DB stats</button>
@@ -52,6 +53,30 @@
           <button type="button" id="add-connection-btn" class="primary">Add connection</button>
         </header>
         <div id="connections-table" class="table-wrap"></div>
+      </section>
+
+      
+      <section id="view-data" class="view hidden">
+        <header class="row">
+          <h2>Data editor</h2>
+          <div class="filters">
+            <button type="button" id="data-add-row" class="primary">Add row</button>
+            <button type="button" id="data-refresh-rows">Refresh</button>
+          </div>
+        </header>
+        <p id="data-breadcrumb" class="breadcrumb muted"></p>
+        <div class="data-toolbar filters">
+          <label>Connection
+            <select id="data-connection"><option value="">Select connection…</option></select>
+          </label>
+          <label>Table
+            <select id="data-table" disabled><option value="">Select table…</option></select>
+          </label>
+          <input id="data-search" placeholder="Search rows…">
+          <button type="button" id="data-search-btn">Search</button>
+        </div>
+        <div id="data-rows-table" class="table-wrap"></div>
+        <div id="data-pagination" class="pagination row"></div>
       </section>
 
       <section id="view-logs" class="view hidden">
@@ -112,6 +137,18 @@
       <label>Column blacklist (comma-separated)<input name="columnBlacklist"></label>
       <div class="dialog-actions">
         <button type="button" id="cancel-dialog">Cancel</button>
+        <button type="submit" class="primary">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  
+  <dialog id="record-dialog" class="record-dialog">
+    <form id="record-form" method="dialog">
+      <h3 id="record-dialog-title">Edit row</h3>
+      <div id="record-fields" class="record-fields"></div>
+      <div class="dialog-actions">
+        <button type="button" id="cancel-record-dialog">Cancel</button>
         <button type="submit" class="primary">Save</button>
       </div>
     </form>

@@ -22,10 +22,20 @@ export class SqliteDriver extends SqlDriver {
 
   getDb() {
     const path = this.dataset.name;
-    if (!connections.has(path)) {
-      connections.set(path, new Database(path, { readonly: true }));
+    const roKey = `${path}:ro`;
+    if (!connections.has(roKey)) {
+      connections.set(roKey, new Database(path, { readonly: true }));
     }
-    return connections.get(path);
+    return connections.get(roKey);
+  }
+
+  getWritableDb() {
+    const path = this.dataset.name;
+    const rwKey = `${path}:rw`;
+    if (!connections.has(rwKey)) {
+      connections.set(rwKey, new Database(path));
+    }
+    return connections.get(rwKey);
   }
 
   async fetchTables() {
@@ -49,6 +59,15 @@ export class SqliteDriver extends SqlDriver {
     try {
       const db = this.getDb();
       return db.prepare(sql).all(...bindings);
+    } catch (err) {
+      throw new ApiError(err.message, 500);
+    }
+  }
+
+  async runMutation(sql, bindings) {
+    try {
+      const db = this.getWritableDb();
+      return db.prepare(sql).run(...bindings);
     } catch (err) {
       throw new ApiError(err.message, 500);
     }
