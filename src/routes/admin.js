@@ -21,6 +21,7 @@ import { getLogs } from '../admin/logger.js';
 import { getMetricsSummary } from '../admin/stats.js';
 import { buildRestGraph } from '../admin/restGraph.js';
 import { fetchAllDatabaseStats, fetchDatabaseStats } from '../admin/dbStats.js';
+import * as dataService from '../admin/dataService.js';
 
 export const adminRouter = Router();
 
@@ -172,5 +173,83 @@ adminRouter.get('/api/rest-graph', async (_req, res) => {
     res.json(graph);
   } catch (err) {
     res.status(500).json({ error: err.message });
+  }
+});
+
+
+function handleDataError(err, res) {
+  const status = err.statusCode ?? 500;
+  res.status(status).json({ error: err.message || 'Internal Server Error' });
+}
+
+adminRouter.get('/api/data/:slug/tables', async (req, res) => {
+  try {
+    res.json(await dataService.listEditableTables(req.params.slug));
+  } catch (err) {
+    handleDataError(err, res);
+  }
+});
+
+adminRouter.get('/api/data/:slug/tables/:table/schema', async (req, res) => {
+  try {
+    res.json(await dataService.getTableSchema(req.params.slug, req.params.table));
+  } catch (err) {
+    handleDataError(err, res);
+  }
+});
+
+adminRouter.get('/api/data/:slug/tables/:table/rows', async (req, res) => {
+  try {
+    res.json(
+      await dataService.listRows(req.params.slug, req.params.table, {
+        page: Number(req.query.page ?? 1),
+        limit: Number(req.query.limit ?? 50),
+        search: req.query.search ?? '',
+      }),
+    );
+  } catch (err) {
+    handleDataError(err, res);
+  }
+});
+
+adminRouter.get('/api/data/:slug/tables/:table/rows/:id', async (req, res) => {
+  try {
+    res.json(await dataService.getRow(req.params.slug, req.params.table, req.params.id));
+  } catch (err) {
+    handleDataError(err, res);
+  }
+});
+
+adminRouter.post('/api/data/:slug/tables/:table/rows', async (req, res) => {
+  try {
+    const row = await dataService.createRow(req.params.slug, req.params.table, req.body);
+    res.status(201).json(row);
+  } catch (err) {
+    handleDataError(err, res);
+  }
+});
+
+adminRouter.put('/api/data/:slug/tables/:table/rows/:id', async (req, res) => {
+  try {
+    res.json(
+      await dataService.updateRow(
+        req.params.slug,
+        req.params.table,
+        req.params.id,
+        req.body,
+      ),
+    );
+  } catch (err) {
+    handleDataError(err, res);
+  }
+});
+
+adminRouter.delete('/api/data/:slug/tables/:table/rows/:id', async (req, res) => {
+  try {
+    res.json(
+      await dataService.deleteRow(req.params.slug, req.params.table, req.params.id),
+    );
+  } catch (err) {
+    handleDataError(err, res);
   }
 });

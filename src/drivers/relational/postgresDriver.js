@@ -74,4 +74,14 @@ export class PostgresDriver extends SqlDriver {
       throw new ApiError(err.message, 500);
     }
   }
+
+  async runMutation(sql, bindings) {
+    try {
+      const pool = await this.getPool();
+      const result = await pool.query(sql, bindings);
+      return { changes: result.rowCount, rowCount: result.rowCount };
+    } catch (err) {
+      throw new ApiError(err.message, 500);
+    }
+  }
 }

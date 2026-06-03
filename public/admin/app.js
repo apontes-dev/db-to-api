@@ -1,7 +1,10 @@
+import { initDataEditor } from './data-editor.js';
+
 const API = '/admin/api';
 
 let timelineChart = null;
 let graphNetwork = null;
+let dataEditor = null;
 
 async function api(path, options = {}) {
   const res = await fetch(`${API}${path}`, {
@@ -92,6 +95,10 @@ document.querySelectorAll('.nav').forEach((btn) => {
     if (view === 'logs') loadLogs();
     if (view === 'graph') loadGraph();
     if (view === 'stats') loadDbStats();
+    if (view === 'data') {
+      if (!dataEditor) dataEditor = initDataEditor({ api, $, show, hide });
+      dataEditor.open();
+    }
   });
 });
 

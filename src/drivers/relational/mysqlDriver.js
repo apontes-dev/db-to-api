@@ -68,4 +68,14 @@ export class MysqlDriver extends SqlDriver {
       throw new ApiError(err.message, 500);
     }
   }
+
+  async runMutation(sql, bindings) {
+    try {
+      const pool = await this.getPool();
+      const [result] = await pool.execute(sql, bindings);
+      return { changes: result.affectedRows, rowCount: result.affectedRows };
+    } catch (err) {
+      throw new ApiError(err.message, 500);
+    }
+  }
 }
