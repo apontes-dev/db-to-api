@@ -1,2 +1,9 @@
 .DS_Store
-config.php
+node_modules/
+config.js
+data/admin.json
+data/logs.jsonl
+*.db
+*.log
+.env
+data/datasets.json

@@ -1,122 +1,129 @@
-Database to API
-=======================
+# Database to API
 
-Dynamically generate RESTful APIs from the contents of a database table. Provides JSON, XML, and HTML. Supports most popular databases.
+Dynamically generate RESTful APIs from relational and document databases. Exposes table or collection data as JSON, XML, or HTML without writing custom CRUD code for each dataset.
 
-What Problem This Solves
-------------------------
+**Version 2** is a Node.js rewrite with a driver architecture, connection pooling, TTL caching, first-class MongoDB support, and a **web management console**.
 
-Creating an API to access information within existing database tables is laborious task, when done as a bespoke task. This is often dealt with by exporting the contents of the database as CSV files, and providing downloads of them as a “good enough” solution.
+## What problem this solves
 
-How This Solves It
-------------------
+Building read APIs over existing database tables is repetitive. Teams often export CSV files as a workaround. This project sits between your database and HTTP clients: column (or field) names become JSON keys, and URL patterns stay predictable across engines.
 
-*Database to API* acts as a filter, sitting between a database and the browser, allowing users to interact with that database as if it was a native API. The column names function as the key names. This obviates the need for custom code for each database layer.
+## Supported databases
 
-When Alternative PHP Cache (APC) is installed, parsed data is stored within APC, which accelerates  its functionality substantially. While APC is not required, it is recommended highly.
+### Relational (SQL)
 
+| Type | `type` value | Node driver |
+|------|--------------|-------------|
+| MySQL / MariaDB | `mysql`, `mariadb` | mysql2 |
+| PostgreSQL | `pgsql`, `postgres`, `postgresql` | pg |
+| SQLite | `sqlite` | better-sqlite3 |
 
-Databases Supported
--------------------
+### Document (NoSQL)
 
-* 4D
-* CUBRID
-* Firebird/Interbase
-* IBM
-* Informix
-* MS SQL Server
-* MySQL
-* ODBC and DB2
-* Oracle
-* PostgreSQL
-* SQLite
+| Type | `type` value | Node driver |
+|------|--------------|-------------|
+| MongoDB | `mongodb`, `mongo` | mongodb |
 
-API Structure
--------------
+In URLs, **table** means SQL table or MongoDB **collection**.
 
-* all rows in a table: `/[database]/[table].[format]`
-* specific row in a table: `/[database]/[table]/[ID].[format]`
-* all rows matching a query: `/[database]/[table]/[column]/[value].[format]`
+## Requirements
 
-Additional Parameters
----------------------
+- Node.js 20+
+- A supported database (or MongoDB instance)
+- Read-only credentials recommended for production
 
-* `order_by`: name of column to sort by
-* `direction`: direction to sort, either `asc` or `desc` (default `asc`)
-* `limit`: number, maximum number of results to return
+## Quick start
 
-e.g., `/[database]/[table]/[column]/[value].[format]?order_by=[column]&direction=[direction]`
-
-Requirements
-------------
-
-* PHP
-* Database
-* PHP Data Objects (PDO) Extension
-* APC (optional)
-
-Usage
------
-
-1. Copy `config.sample.php` to `config.php`
-2. Follow the below example to register a new dataset in `config.php`. Tip: It's best to provide read-only database credentials here.
-3. Document the API.
-
-How to Register a Dataset
--------------------------
-
-Edit `config.php` to include a a single instance of the following for each dataset (including as many instances as you have datasets):
-
-```php
-
-$args = array( 
-			'name' => 'database_name',
-			'username' => 'username',
-			'password' => 'password',
-			'server' => 'localhost',
-			'port' => 3306,
-			'type' => 'mysql',
-			'table_blacklist' => array(),
-			'column_blacklist' => array(),
-);
-
-register_db_api( 'dataset_name', $args );
-
+```bash
+cp config.sample.js config.js
+# Edit config.js with your datasets (optional — connections can be managed in the GUI)
+npm install
+npm start
 ```
 
-*Note: All fields (other than the dataset name) are optional and will default to the above.*
+- **API**: `http://localhost:3000`
+- **Admin GUI**: `http://localhost:3000/admin/`
 
-Here is a `config.php` file for a MySQL database named “inspections,” accessed with a MySQL user named “website” and a password of “s3cr3tpa55w0rd,” with MySQL running on the same server as the website, with the standard port of 3306. All tables may be accessed by *Database to API* except for “cache” and “passwords,” and among the accessible tables, the “password_hint” column may not be accessed via *Database to API*. All of this is registered to create an API named “facility-inspections”.
+Default login: `admin` / `admin` (override with `ADMIN_USERNAME` and `ADMIN_PASSWORD` env vars). Set `SESSION_SECRET` in production.
 
-```php
+## Management GUI
 
-$args = array( 
-			'name' => 'inspections',
-			'username' => 'website',
-			'password' => 's3cr3tpa55w0rd',
-			'server' => 'localhost',
-			'port' => 3306,
-			'type' => 'mysql',
-			'table_blacklist' => array('cache', 'passwords'),
-			'column_blacklist' => array('password_hint'),
-);
+The admin console (`/admin/`) provides:
 
-register_db_api( 'facility-inspections', $args );
+| Section | Features |
+|---------|----------|
+| **Dashboard** | Request totals, error rate, response-time chart, recent logs |
+| **Connections** | Add, edit, delete, and test database connections (persisted to `data/datasets.json`) |
+| **Logs** | Searchable request log (method, path, status, latency, dataset) |
+| **REST graph** | Interactive map of datasets → tables/collections → generated endpoints |
+| **DB stats** | Per-connection table counts and probe latency |
+
+Connections created in the GUI are saved automatically. `config.js` is still loaded on startup for bootstrap datasets.
+
+## API structure
+
+| Pattern | Description |
+|---------|-------------|
+| `GET /:dataset/:table.:format` | All rows |
+| `GET /:dataset/:table/:id.:format` | Row where first column equals `id` |
+| `GET /:dataset/:table/:column/:value.:format` | Rows matching column/field filter |
+
+Formats: `json`, `xml`, `html`
+
+### Query parameters
+
+| Parameter | Description |
+|-----------|-------------|
+| `order_by` | Column/field to sort by |
+| `direction` | `ASC` or `DESC` (default `ASC`) |
+| `limit` | Maximum rows to return |
+| `offset` | Skip rows (pagination) |
+| `callback` | JSONP callback name (JSON only, validated) |
+
+Example:
 
 ```
+/facility-inspections/history/status/open.json?order_by=created_at&direction=DESC&limit=10
+```
 
-Retrieving the contents of the table `history` within this dataset as JSON would be accomplished with a request for `/facility-inspections/history.json`. Note that it is the name of the dataset (`facility-inspections`) and not the name of the database (`inspections`) that is specified in the URL.
+Health check: `GET /health`
 
-For a SQLite database, simply provide the path to the database in `name`.
+## Register a dataset (config file)
 
-For an Oracle database, you can either specify a service defined in tsnames.ora (e.g. `dept_spending`) or you can define an Oracle Instant Client connection string (e.g., `//localhost:1521/dept_spending`).
+```javascript
+import { registerDataset } from './src/registry.js';
 
-License
--------
+registerDataset('facility-inspections', {
+  name: 'inspections',
+  username: 'website',
+  password: 'changeme',
+  server: 'localhost',
+  port: 3306,
+  type: 'mysql',
+  table_blacklist: ['cache', 'passwords'],
+  column_blacklist: ['password_hint'],
+});
+```
+
+Use the **dataset slug** in URLs (`facility-inspections`), not the underlying database name.
+
+## Environment variables
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `PORT` | `3000` | HTTP port |
+| `ADMIN_USERNAME` | `admin` | Initial admin username |
+| `ADMIN_PASSWORD` | `admin` | Initial admin password |
+| `SESSION_SECRET` | (dev default) | HMAC secret for session cookies |
+| `DB_API_CONFIG` | `./config.js` | Optional bootstrap config path |
+
+## Development
+
+```bash
+npm run dev
+npm test
+```
+
+## License
 
 GPLv3 or later.
-
-Roadmap
--------
-
-* Automagic documentation generation

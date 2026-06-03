@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Database to API — Admin</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://unpkg.com/vis-network@9.1.9/standalone/umd/vis-network.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <div id="login-screen" class="screen">
+    <form id="login-form" class="card login-card">
+      <h1>Database to API</h1>
+      <p class="muted">Management console</p>
+      <label>Username<input name="username" autocomplete="username" required></label>
+      <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+      <p id="login-error" class="error hidden"></p>
+      <button type="submit">Sign in</button>
+    </form>
+  </div>
+
+  <div id="app-screen" class="screen hidden">
+    <aside class="sidebar">
+      <div class="brand">DB → API</div>
+      <nav>
+        <button type="button" data-view="dashboard" class="nav active">Dashboard</button>
+        <button type="button" data-view="connections" class="nav">Connections</button>
+        <button type="button" data-view="logs" class="nav">Logs</button>
+        <button type="button" data-view="graph" class="nav">REST graph</button>
+        <button type="button" data-view="stats" class="nav">DB stats</button>
+      </nav>
+      <div class="sidebar-footer">
+        <span id="user-label"></span>
+        <button type="button" id="logout-btn" class="link">Sign out</button>
+      </div>
+    </aside>
+
+    <main class="content">
+      <section id="view-dashboard" class="view">
+        <header><h2>Dashboard</h2></header>
+        <div class="cards" id="dashboard-cards"></div>
+        <h3>Request timeline (last hour)</h3>
+        <canvas id="timeline-chart" height="80"></canvas>
+        <h3>Recent logs</h3>
+        <div id="dashboard-logs" class="table-wrap"></div>
+      </section>
+
+      <section id="view-connections" class="view hidden">
+        <header class="row">
+          <h2>Connections</h2>
+          <button type="button" id="add-connection-btn" class="primary">Add connection</button>
+        </header>
+        <div id="connections-table" class="table-wrap"></div>
+      </section>
+
+      <section id="view-logs" class="view hidden">
+        <header class="row">
+          <h2>Request logs</h2>
+          <div class="filters">
+            <select id="log-level-filter">
+              <option value="">All levels</option>
+              <option value="info">Info</option>
+              <option value="error">Error</option>
+            </select>
+            <input id="log-search" placeholder="Search path or dataset">
+            <button type="button" id="refresh-logs">Refresh</button>
+          </div>
+        </header>
+        <div id="logs-table" class="table-wrap"></div>
+      </section>
+
+      <section id="view-graph" class="view hidden">
+        <header class="row">
+          <h2>REST API graph</h2>
+          <button type="button" id="refresh-graph">Refresh</button>
+        </header>
+        <div id="rest-graph" class="graph-panel"></div>
+        <p class="muted">Datasets → tables/collections → generated endpoints</p>
+      </section>
+
+      <section id="view-stats" class="view hidden">
+        <header class="row">
+          <h2>Database consumption</h2>
+          <button type="button" id="refresh-stats">Refresh all</button>
+        </header>
+        <div id="db-stats-panel"></div>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="connection-dialog">
+    <form id="connection-form" method="dialog">
+      <h3 id="dialog-title">Add connection</h3>
+      <input type="hidden" name="slug">
+      <label>Display name<input name="displayName" required></label>
+      <label>Database type
+        <select name="type">
+          <option value="mysql">MySQL</option>
+          <option value="pgsql">PostgreSQL</option>
+          <option value="sqlite">SQLite</option>
+          <option value="mongodb">MongoDB</option>
+        </select>
+      </label>
+      <label>Database name / file path<input name="name" required></label>
+      <label>Host<input name="server" value="localhost"></label>
+      <label>Port<input name="port" type="number"></label>
+      <label>Username<input name="username"></label>
+      <label>Password<input name="password" type="password" placeholder="Leave blank to keep unchanged"></label>
+      <label>TTL (seconds)<input name="ttl" type="number" value="3600"></label>
+      <label>Table blacklist (comma-separated)<input name="tableBlacklist"></label>
+      <label>Column blacklist (comma-separated)<input name="columnBlacklist"></label>
+      <div class="dialog-actions">
+        <button type="button" id="cancel-dialog">Cancel</button>
+        <button type="submit" class="primary">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
