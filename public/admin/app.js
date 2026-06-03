@@ -1,10 +1,14 @@
 import { initDataEditor } from './data-editor.js';
+import { initGraphView } from './graph-view.js';
+import { initLogsView } from './logs-view.js';
 
 const API = '/admin/api';
 
 let timelineChart = null;
 let graphNetwork = null;
 let dataEditor = null;
+let graphView = null;
+let logsView = null;
 
 async function api(path, options = {}) {
   const res = await fetch(`${API}${path}`, {
@@ -92,8 +96,15 @@ document.querySelectorAll('.nav').forEach((btn) => {
     show($(`#view-${view}`));
     if (view === 'dashboard') loadDashboard();
     if (view === 'connections') loadConnections();
-    if (view === 'logs') loadLogs();
-    if (view === 'graph') loadGraph();
+    if (view === 'logs') {
+      if (!logsView) logsView = initLogsView({ api, $ });
+      logsView.loadLogs();
+    }
+    if (view === 'graph') {
+      if (!graphView) graphView = initGraphView({ api, $ });
+      graphView.open();
+    }
+    if (view === 'swagger') loadSwagger();
     if (view === 'stats') loadDbStats();
     if (view === 'data') {
       if (!dataEditor) dataEditor = initDataEditor({ api, $, show, hide });
@@ -197,67 +208,6 @@ async function loadConnections() {
   });
 }
 
-async function loadLogs() {
-  const level = $('#log-level-filter').value;
-  const search = $('#log-search').value;
-  const qs = new URLSearchParams({ limit: '200' });
-  if (level) qs.set('level', level);
-  if (search) qs.set('search', search);
-  const logs = await api(`/logs?${qs}`);
-  renderTable(
-    $('#logs-table'),
-    ['Time', 'Level', 'Dataset', 'Path', 'Status', 'ms'],
-    logs.map((l) => [
-      new Date(l.timestamp).toLocaleString(),
-      `<span class="badge ${l.level === 'error' ? 'err' : 'ok'}">${l.level}</span>`,
-      l.dataset ?? '—',
-      l.path ?? '—',
-      l.statusCode,
-      l.durationMs,
-    ]),
-  );
-}
-
-$('#refresh-logs').addEventListener('click', loadLogs);
-$('#log-level-filter').addEventListener('change', loadLogs);
-$('#log-search').addEventListener('keydown', (e) => {
-  if (e.key === 'Enter') loadLogs();
-});
-
-async function loadGraph() {
-  const { nodes, edges } = await api('/rest-graph');
-  const container = $('#rest-graph');
-
-  const groupStyles = {
-    root: { color: { background: '#6366f1' }, font: { color: '#fff' } },
-    dataset: { color: { background: '#3b82f6' }, font: { color: '#fff' } },
-    table: { color: { background: '#0ea5e9' }, font: { color: '#fff' } },
-    endpoint: { color: { background: '#334155' }, font: { color: '#e2e8f0' }, shape: 'box' },
-  };
-
-  const visNodes = new vis.DataSet(
-    nodes.map((n) => ({
-      ...n,
-      ...groupStyles[n.group],
-    })),
-  );
-  const visEdges = new vis.DataSet(edges);
-
-  if (graphNetwork) graphNetwork.destroy();
-  graphNetwork = new vis.Network(
-    container,
-    { nodes: visNodes, edges: visEdges },
-    {
-      layout: { hierarchical: { direction: 'UD', sortMethod: 'directed' } },
-      physics: { enabled: false },
-      interaction: { hover: true },
-      nodes: { font: { color: '#e7ecf3' } },
-      edges: { color: { color: '#475569' } },
-    },
-  );
-}
-
-$('#refresh-graph').addEventListener('click', loadGraph);
 
 async function loadDbStats() {
   const panel = $('#db-stats-panel');
@@ -364,6 +314,28 @@ async function testConnection(slug) {
   const r = await api(`/connections/${slug}/test`, { method: 'POST' });
   alert(r.ok ? `Connected (${r.latencyMs}ms)` : `Failed: ${r.message}`);
 }
+
+
+async function loadSwagger() {
+  const list = await api('/connections');
+  const sel = $('#swagger-connection');
+  const cur = sel.value;
+  sel.innerHTML =
+    '<option value="">All connections</option>' +
+    list.map((c) => `<option value="${c.slug}">${c.slug}</option>`).join('');
+  if (cur) sel.value = cur;
+  updateSwaggerFrame();
+}
+
+function updateSwaggerFrame() {
+  const slug = $('#swagger-connection').value;
+  const url = slug ? `/docs/?dataset=${encodeURIComponent(slug)}` : '/docs/';
+  $('#swagger-frame').src = url;
+}
+
+$('#open-swagger')?.addEventListener('click', () => window.open($('#swagger-frame').src, '_blank'));
+$('#swagger-connection')?.addEventListener('change', updateSwaggerFrame);
+
 
 (async () => {
   const me = await checkAuth();

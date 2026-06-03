@@ -29,6 +29,7 @@
         <button type="button" data-view="data" class="nav">Data editor</button>
         <button type="button" data-view="logs" class="nav">Logs</button>
         <button type="button" data-view="graph" class="nav">REST graph</button>
+        <button type="button" data-view="swagger" class="nav">API docs</button>
         <button type="button" data-view="stats" class="nav">DB stats</button>
       </nav>
       <div class="sidebar-footer">
@@ -88,6 +89,11 @@
               <option value="info">Info</option>
               <option value="error">Error</option>
             </select>
+            <select id="log-type-filter">
+              <option value="">All types</option>
+              <option value="api">API</option>
+              <option value="admin">Admin</option>
+            </select>
             <input id="log-search" placeholder="Search path or dataset">
             <button type="button" id="refresh-logs">Refresh</button>
           </div>
@@ -98,10 +104,34 @@
       <section id="view-graph" class="view hidden">
         <header class="row">
           <h2>REST API graph</h2>
-          <button type="button" id="refresh-graph">Refresh</button>
+          <div class="filters">
+            <label>Connection
+              <select id="graph-connection"><option value="">All connections</option></select>
+            </label>
+            <button type="button" id="graph-regenerate" class="primary">Regenerate graph</button>
+            <button type="button" id="refresh-graph">Refresh</button>
+          </div>
         </header>
-        <div id="rest-graph" class="graph-panel"></div>
-        <p class="muted">Datasets → tables/collections → generated endpoints</p>
+        <div class="graph-layout">
+          <div id="rest-graph" class="graph-panel"></div>
+          <aside id="graph-endpoint-detail" class="graph-detail card">
+            <p class="muted">Click an endpoint node for authorization, params, and responses.</p>
+          </aside>
+        </div>
+      </section>
+
+      <section id="view-swagger" class="view hidden">
+        <header class="row">
+          <h2>Swagger / OpenAPI</h2>
+          <div class="filters">
+            <label>Connection
+              <select id="swagger-connection"><option value="">All connections</option></select>
+            </label>
+            <button type="button" id="open-swagger" class="primary">Open Swagger UI</button>
+          </div>
+        </header>
+        <p class="muted">Dynamic OpenAPI 3 spec generated from registered datasets. Public read routes require no auth; admin routes use session cookie.</p>
+        <iframe id="swagger-frame" class="swagger-frame" title="Swagger UI"></iframe>
       </section>
 
       <section id="view-stats" class="view hidden">
@@ -113,6 +143,15 @@
       </section>
     </main>
   </div>
+
+  
+  <dialog id="log-detail-dialog" class="log-detail-dialog">
+    <header class="row">
+      <h3>Request log detail</h3>
+      <button type="button" id="close-log-detail">Close</button>
+    </header>
+    <pre id="log-detail-json"></pre>
+  </dialog>
 
   <dialog id="connection-dialog">
     <form id="connection-form" method="dialog">

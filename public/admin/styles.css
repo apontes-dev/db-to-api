@@ -256,3 +256,48 @@ button.danger { border-color: var(--danger); color: var(--danger); }
 .record-dialog { max-width: 560px; max-height: 90vh; overflow: auto; }
 .record-fields label { display: block; }
 .record-fields input[readonly] { opacity: 0.6; }
+
+.graph-layout {
+  display: grid;
+  grid-template-columns: 1fr 320px;
+  gap: 1rem;
+  min-height: 520px;
+}
+.graph-detail {
+  padding: 1rem;
+  overflow: auto;
+  max-height: 520px;
+  font-size: 0.85rem;
+}
+.graph-detail pre {
+  background: var(--bg);
+  padding: 0.5rem;
+  border-radius: 6px;
+  overflow: auto;
+  font-size: 0.75rem;
+}
+.detail-dl dt { color: var(--muted); margin-top: 0.5rem; }
+.detail-dl dd { margin: 0.15rem 0 0 0; }
+.log-detail-dialog { max-width: 90vw; width: 720px; max-height: 90vh; }
+.log-detail-dialog pre {
+  background: var(--bg);
+  padding: 1rem;
+  border-radius: 8px;
+  overflow: auto;
+  max-height: 70vh;
+  font-size: 0.8rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.log-path { max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; }
+.swagger-frame {
+  width: 100%;
+  height: calc(100vh - 200px);
+  min-height: 500px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #fff;
+}
+@media (max-width: 900px) {
+  .graph-layout { grid-template-columns: 1fr; }
+}
