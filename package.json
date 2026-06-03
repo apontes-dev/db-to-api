@@ -1,0 +1,33 @@
+{
+  "name": "db-to-api",
+  "version": "2.0.0",
+  "description": "Dynamically generate RESTful APIs from relational and document databases",
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "test": "node --test tests/**/*.test.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "rest",
+    "api",
+    "database",
+    "mysql",
+    "postgresql",
+    "mongodb",
+    "sqlite"
+  ],
+  "license": "GPL-3.0-or-later",
+  "dependencies": {
+    "better-sqlite3": "^11.10.0",
+    "express": "^5.1.0",
+    "lru-cache": "^11.1.0",
+    "mongodb": "^6.16.0",
+    "mysql2": "^3.14.1",
+    "pg": "^8.16.0"
+  }
+}

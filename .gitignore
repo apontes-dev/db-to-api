@@ -1,2 +1,6 @@
 .DS_Store
-config.php
+node_modules/
+config.js
+*.db
+*.log
+.env

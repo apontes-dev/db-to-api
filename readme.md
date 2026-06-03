@@ -1,122 +1,158 @@
-Database to API
-=======================
+# Database to API
 
-Dynamically generate RESTful APIs from the contents of a database table. Provides JSON, XML, and HTML. Supports most popular databases.
+Dynamically generate RESTful APIs from relational and document databases. Exposes table or collection data as JSON, XML, or HTML without writing custom CRUD code for each dataset.
 
-What Problem This Solves
-------------------------
+**Version 2** is a Node.js rewrite with a driver architecture, connection pooling, TTL caching, and first-class MongoDB support alongside MySQL, PostgreSQL, and SQLite.
 
-Creating an API to access information within existing database tables is laborious task, when done as a bespoke task. This is often dealt with by exporting the contents of the database as CSV files, and providing downloads of them as a “good enough” solution.
+## What problem this solves
 
-How This Solves It
-------------------
+Building read APIs over existing database tables is repetitive. Teams often export CSV files as a workaround. This project sits between your database and HTTP clients: column (or field) names become JSON keys, and URL patterns stay predictable across engines.
 
-*Database to API* acts as a filter, sitting between a database and the browser, allowing users to interact with that database as if it was a native API. The column names function as the key names. This obviates the need for custom code for each database layer.
+## Supported databases
 
-When Alternative PHP Cache (APC) is installed, parsed data is stored within APC, which accelerates  its functionality substantially. While APC is not required, it is recommended highly.
+### Relational (SQL)
 
+| Type | `type` value | Node driver |
+|------|--------------|-------------|
+| MySQL / MariaDB | `mysql`, `mariadb` | mysql2 |
+| PostgreSQL | `pgsql`, `postgres`, `postgresql` | pg |
+| SQLite | `sqlite` | better-sqlite3 |
 
-Databases Supported
--------------------
+### Document (NoSQL)
 
-* 4D
-* CUBRID
-* Firebird/Interbase
-* IBM
-* Informix
-* MS SQL Server
-* MySQL
-* ODBC and DB2
-* Oracle
-* PostgreSQL
-* SQLite
+| Type | `type` value | Node driver |
+|------|--------------|-------------|
+| MongoDB | `mongodb`, `mongo` | mongodb |
 
-API Structure
--------------
+In URLs, **table** means SQL table or MongoDB **collection**.
 
-* all rows in a table: `/[database]/[table].[format]`
-* specific row in a table: `/[database]/[table]/[ID].[format]`
-* all rows matching a query: `/[database]/[table]/[column]/[value].[format]`
+## Requirements
 
-Additional Parameters
----------------------
+- Node.js 20+
+- A supported database (or MongoDB instance)
+- Read-only credentials recommended for production
 
-* `order_by`: name of column to sort by
-* `direction`: direction to sort, either `asc` or `desc` (default `asc`)
-* `limit`: number, maximum number of results to return
+## Quick start
 
-e.g., `/[database]/[table]/[column]/[value].[format]?order_by=[column]&direction=[direction]`
-
-Requirements
-------------
-
-* PHP
-* Database
-* PHP Data Objects (PDO) Extension
-* APC (optional)
-
-Usage
------
-
-1. Copy `config.sample.php` to `config.php`
-2. Follow the below example to register a new dataset in `config.php`. Tip: It's best to provide read-only database credentials here.
-3. Document the API.
-
-How to Register a Dataset
--------------------------
-
-Edit `config.php` to include a a single instance of the following for each dataset (including as many instances as you have datasets):
-
-```php
-
-$args = array( 
-			'name' => 'database_name',
-			'username' => 'username',
-			'password' => 'password',
-			'server' => 'localhost',
-			'port' => 3306,
-			'type' => 'mysql',
-			'table_blacklist' => array(),
-			'column_blacklist' => array(),
-);
-
-register_db_api( 'dataset_name', $args );
-
+```bash
+cp config.sample.js config.js
+# Edit config.js with your datasets
+npm install
+npm start
 ```
 
-*Note: All fields (other than the dataset name) are optional and will default to the above.*
+Server listens on `PORT` (default `3000`). Override config path with `DB_API_CONFIG`.
 
-Here is a `config.php` file for a MySQL database named “inspections,” accessed with a MySQL user named “website” and a password of “s3cr3tpa55w0rd,” with MySQL running on the same server as the website, with the standard port of 3306. All tables may be accessed by *Database to API* except for “cache” and “passwords,” and among the accessible tables, the “password_hint” column may not be accessed via *Database to API*. All of this is registered to create an API named “facility-inspections”.
+## API structure
 
-```php
+| Pattern | Description |
+|---------|-------------|
+| `GET /:dataset/:table.:format` | All rows |
+| `GET /:dataset/:table/:id.:format` | Row where first column equals `id` |
+| `GET /:dataset/:table/:column/:value.:format` | Rows matching column/field filter |
 
-$args = array( 
-			'name' => 'inspections',
-			'username' => 'website',
-			'password' => 's3cr3tpa55w0rd',
-			'server' => 'localhost',
-			'port' => 3306,
-			'type' => 'mysql',
-			'table_blacklist' => array('cache', 'passwords'),
-			'column_blacklist' => array('password_hint'),
-);
+Formats: `json`, `xml`, `html`
 
-register_db_api( 'facility-inspections', $args );
+### Query parameters
+
+| Parameter | Description |
+|-----------|-------------|
+| `order_by` | Column/field to sort by |
+| `direction` | `ASC` or `DESC` (default `ASC`) |
+| `limit` | Maximum rows to return |
+| `offset` | Skip rows (pagination) |
+| `callback` | JSONP callback name (JSON only, validated) |
+
+Example:
 
 ```
+/facility-inspections/history/status/open.json?order_by=created_at&direction=DESC&limit=10
+```
 
-Retrieving the contents of the table `history` within this dataset as JSON would be accomplished with a request for `/facility-inspections/history.json`. Note that it is the name of the dataset (`facility-inspections`) and not the name of the database (`inspections`) that is specified in the URL.
+Health check:
 
-For a SQLite database, simply provide the path to the database in `name`.
+```
+GET /health
+```
 
-For an Oracle database, you can either specify a service defined in tsnames.ora (e.g. `dept_spending`) or you can define an Oracle Instant Client connection string (e.g., `//localhost:1521/dept_spending`).
+## Register a dataset
 
-License
--------
+Copy `config.sample.js` to `config.js` and register each dataset:
+
+```javascript
+import { registerDataset } from './src/registry.js';
+
+// MySQL
+registerDataset('facility-inspections', {
+  name: 'inspections',
+  username: 'website',
+  password: 'changeme',
+  server: 'localhost',
+  port: 3306,
+  type: 'mysql',
+  table_blacklist: ['cache', 'passwords'],
+  column_blacklist: ['password_hint'],
+  ttl: 3600,
+});
+
+// MongoDB
+registerDataset('events-api', {
+  name: 'events',
+  server: 'localhost',
+  port: 27017,
+  type: 'mongodb',
+  table_blacklist: ['system.profile'],
+  column_blacklist: ['internal_token'],
+});
+```
+
+Use the **dataset slug** in URLs (`facility-inspections`), not the underlying database name (`inspections`).
+
+Snake_case options from the legacy PHP version (`table_blacklist`, `column_blacklist`) remain supported.
+
+### MongoDB connection URI
+
+```javascript
+registerDataset('events-api', {
+  type: 'mongodb',
+  name: 'events',
+  options: {
+    uri: 'mongodb://user:pass@localhost:27017/events',
+  },
+});
+```
+
+## Development
+
+```bash
+npm run dev    # watch mode
+npm test       # unit + integration tests
+```
+
+## Reverse proxy
+
+Behind Apache or nginx, forward all non-file requests to the Node process. Example nginx:
+
+```nginx
+location / {
+  proxy_pass http://127.0.0.1:3000;
+  proxy_http_version 1.1;
+  proxy_set_header Host $host;
+  proxy_set_header X-Real-IP $remote_addr;
+}
+```
+
+## Migration from PHP (v1)
+
+| PHP (v1) | Node.js (v2) |
+|----------|----------------|
+| `config.php` | `config.js` |
+| `register_db_api()` | `registerDataset()` |
+| Apache + `.htaccess` | Node server or reverse proxy |
+| APC cache | In-memory LRU cache with TTL |
+
+Legacy PHP files are removed in v2. Pin v1 from git history if you still need PHP.
+
+## License
 
 GPLv3 or later.
-
-Roadmap
--------
-
-* Automagic documentation generation
