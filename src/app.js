@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { apiRouter } from './routes/api.js';
 import { adminRouter } from './routes/admin.js';
+import { docsRouter } from './routes/docs.js';
 import { requestLogger } from './middleware/requestLogger.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -32,12 +33,13 @@ export function createApp() {
   });
 
   app.use('/admin', adminRouter);
+  app.use(docsRouter);
   app.use(apiRouter);
 
   app.use((_req, res) => {
     res.status(404).json({
       error: 'Not found',
-      hint: 'Try /:dataset/:table.json or open /admin/ for management',
+      hint: 'Try /:dataset/:table.json, /docs/, or /admin/',
     });
   });
 

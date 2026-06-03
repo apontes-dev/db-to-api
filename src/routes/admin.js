@@ -20,6 +20,8 @@ import {
 import { getLogs } from '../admin/logger.js';
 import { getMetricsSummary } from '../admin/stats.js';
 import { buildRestGraph } from '../admin/restGraph.js';
+import { generateOpenApiSpec } from '../openapi/specGenerator.js';
+import { getLogById } from '../admin/logger.js';
 import { fetchAllDatabaseStats, fetchDatabaseStats } from '../admin/dbStats.js';
 import * as dataService from '../admin/dataService.js';
 
@@ -144,9 +146,19 @@ adminRouter.get('/api/logs', (req, res) => {
       limit,
       level: req.query.level,
       dataset: req.query.dataset,
+      type: req.query.type,
       search: req.query.search,
     }),
   );
+});
+
+adminRouter.get('/api/logs/:id', (req, res) => {
+  const log = getLogById(req.params.id);
+  if (!log) {
+    res.status(404).json({ error: 'Log not found' });
+    return;
+  }
+  res.json(log);
 });
 
 adminRouter.get('/api/stats', (_req, res) => {
@@ -167,10 +179,26 @@ adminRouter.get('/api/stats/databases/:slug', async (req, res) => {
   res.json(stats);
 });
 
-adminRouter.get('/api/rest-graph', async (_req, res) => {
+adminRouter.get('/api/rest-graph', async (req, res) => {
   try {
-    const graph = await buildRestGraph();
+    const slug = req.query.slug ?? req.query.dataset ?? undefined;
+    const graph = await buildRestGraph({ slug });
     res.json(graph);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+adminRouter.get('/api/openapi', async (req, res) => {
+  try {
+    const baseUrl = `${req.protocol}://${req.get('host')}`;
+    const slug = req.query.slug ?? req.query.dataset ?? undefined;
+    const spec = await generateOpenApiSpec({ baseUrl, datasetSlug: slug });
+    if (!spec) {
+      res.status(404).json({ error: 'Connection not found' });
+      return;
+    }
+    res.json(spec);
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

@@ -6,6 +6,7 @@ import { LOGS_PATH } from '../storage/paths.js';
 
 const MAX_MEMORY_LOGS = 2000;
 const logs = [];
+const logsById = new Map();
 
 export function logRequest(entry) {
   const record = {
@@ -14,8 +15,12 @@ export function logRequest(entry) {
     ...entry,
   };
   logs.unshift(record);
+  logsById.set(record.id, record);
   if (logs.length > MAX_MEMORY_LOGS) {
-    logs.length = MAX_MEMORY_LOGS;
+    const removed = logs.pop();
+    if (removed) {
+      logsById.delete(removed.id);
+    }
   }
   appendLogFile(record).catch(() => {});
   return record;
@@ -26,7 +31,11 @@ async function appendLogFile(record) {
   await fs.appendFile(LOGS_PATH, `${JSON.stringify(record)}\n`, 'utf8');
 }
 
-export function getLogs({ limit = 100, level, dataset, search } = {}) {
+export function getLogById(id) {
+  return logsById.get(id) ?? null;
+}
+
+export function getLogs({ limit = 100, level, dataset, type, search } = {}) {
   let filtered = [...logs];
   if (level) {
     filtered = filtered.filter((l) => l.level === level);
@@ -34,16 +43,36 @@ export function getLogs({ limit = 100, level, dataset, search } = {}) {
   if (dataset) {
     filtered = filtered.filter((l) => l.dataset === dataset);
   }
+  if (type) {
+    filtered = filtered.filter((l) => l.type === type);
+  }
   if (search) {
     const q = search.toLowerCase();
-    filtered = filtered.filter(
-      (l) =>
-        l.path?.toLowerCase().includes(q) ||
-        l.message?.toLowerCase().includes(q) ||
-        l.dataset?.toLowerCase().includes(q),
-    );
+    filtered = filtered.filter((l) => logMatchesSearch(l, q));
   }
   return filtered.slice(0, Math.min(limit, 500));
+}
+
+function logMatchesSearch(log, q) {
+  const haystack = [
+    log.path,
+    log.url,
+    log.method,
+    log.dataset,
+    log.message,
+    log.requestId,
+    log.userAgent,
+    log.ip,
+    JSON.stringify(log.query),
+    JSON.stringify(log.params),
+    JSON.stringify(log.headers),
+    JSON.stringify(log.body),
+    JSON.stringify(log.responseBody),
+  ]
+    .filter(Boolean)
+    .join(' ')
+    .toLowerCase();
+  return haystack.includes(q);
 }
 
 export async function loadLogsFromDisk() {
@@ -57,6 +86,7 @@ export async function loadLogsFromDisk() {
     try {
       const record = JSON.parse(line);
       logs.push(record);
+      logsById.set(record.id, record);
     } catch {
       /* skip corrupt lines */
     }
