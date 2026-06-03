@@ -2,7 +2,7 @@
 
 Dynamically generate RESTful APIs from relational and document databases. Exposes table or collection data as JSON, XML, or HTML without writing custom CRUD code for each dataset.
 
-**Version 2** is a Node.js rewrite with a driver architecture, connection pooling, TTL caching, and first-class MongoDB support alongside MySQL, PostgreSQL, and SQLite.
+**Version 2** is a Node.js rewrite with a driver architecture, connection pooling, TTL caching, first-class MongoDB support, and a **web management console**.
 
 ## What problem this solves
 
@@ -36,12 +36,29 @@ In URLs, **table** means SQL table or MongoDB **collection**.
 
 ```bash
 cp config.sample.js config.js
-# Edit config.js with your datasets
+# Edit config.js with your datasets (optional — connections can be managed in the GUI)
 npm install
 npm start
 ```
 
-Server listens on `PORT` (default `3000`). Override config path with `DB_API_CONFIG`.
+- **API**: `http://localhost:3000`
+- **Admin GUI**: `http://localhost:3000/admin/`
+
+Default login: `admin` / `admin` (override with `ADMIN_USERNAME` and `ADMIN_PASSWORD` env vars). Set `SESSION_SECRET` in production.
+
+## Management GUI
+
+The admin console (`/admin/`) provides:
+
+| Section | Features |
+|---------|----------|
+| **Dashboard** | Request totals, error rate, response-time chart, recent logs |
+| **Connections** | Add, edit, delete, and test database connections (persisted to `data/datasets.json`) |
+| **Logs** | Searchable request log (method, path, status, latency, dataset) |
+| **REST graph** | Interactive map of datasets → tables/collections → generated endpoints |
+| **DB stats** | Per-connection table counts and probe latency |
+
+Connections created in the GUI are saved automatically. `config.js` is still loaded on startup for bootstrap datasets.
 
 ## API structure
 
@@ -69,20 +86,13 @@ Example:
 /facility-inspections/history/status/open.json?order_by=created_at&direction=DESC&limit=10
 ```
 
-Health check:
+Health check: `GET /health`
 
-```
-GET /health
-```
-
-## Register a dataset
-
-Copy `config.sample.js` to `config.js` and register each dataset:
+## Register a dataset (config file)
 
 ```javascript
 import { registerDataset } from './src/registry.js';
 
-// MySQL
 registerDataset('facility-inspections', {
   name: 'inspections',
   username: 'website',
@@ -92,66 +102,27 @@ registerDataset('facility-inspections', {
   type: 'mysql',
   table_blacklist: ['cache', 'passwords'],
   column_blacklist: ['password_hint'],
-  ttl: 3600,
-});
-
-// MongoDB
-registerDataset('events-api', {
-  name: 'events',
-  server: 'localhost',
-  port: 27017,
-  type: 'mongodb',
-  table_blacklist: ['system.profile'],
-  column_blacklist: ['internal_token'],
 });
 ```
 
-Use the **dataset slug** in URLs (`facility-inspections`), not the underlying database name (`inspections`).
+Use the **dataset slug** in URLs (`facility-inspections`), not the underlying database name.
 
-Snake_case options from the legacy PHP version (`table_blacklist`, `column_blacklist`) remain supported.
+## Environment variables
 
-### MongoDB connection URI
-
-```javascript
-registerDataset('events-api', {
-  type: 'mongodb',
-  name: 'events',
-  options: {
-    uri: 'mongodb://user:pass@localhost:27017/events',
-  },
-});
-```
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `PORT` | `3000` | HTTP port |
+| `ADMIN_USERNAME` | `admin` | Initial admin username |
+| `ADMIN_PASSWORD` | `admin` | Initial admin password |
+| `SESSION_SECRET` | (dev default) | HMAC secret for session cookies |
+| `DB_API_CONFIG` | `./config.js` | Optional bootstrap config path |
 
 ## Development
 
 ```bash
-npm run dev    # watch mode
-npm test       # unit + integration tests
+npm run dev
+npm test
 ```
-
-## Reverse proxy
-
-Behind Apache or nginx, forward all non-file requests to the Node process. Example nginx:
-
-```nginx
-location / {
-  proxy_pass http://127.0.0.1:3000;
-  proxy_http_version 1.1;
-  proxy_set_header Host $host;
-  proxy_set_header X-Real-IP $remote_addr;
-}
-```
-
-## Migration from PHP (v1)
-
-| PHP (v1) | Node.js (v2) |
-|----------|----------------|
-| `config.php` | `config.js` |
-| `register_db_api()` | `registerDataset()` |
-| Apache + `.htaccess` | Node server or reverse proxy |
-| APC cache | In-memory LRU cache with TTL |
-
-Legacy PHP files are removed in v2. Pin v1 from git history if you still need PHP.
 
 ## License
 

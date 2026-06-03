@@ -23,7 +23,9 @@
   ],
   "license": "GPL-3.0-or-later",
   "dependencies": {
+    "bcryptjs": "^3.0.2",
     "better-sqlite3": "^11.10.0",
+    "cookie-parser": "^1.4.7",
     "express": "^5.1.0",
     "lru-cache": "^11.1.0",
     "mongodb": "^6.16.0",

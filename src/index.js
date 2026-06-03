@@ -1,5 +1,8 @@
 import { createApp } from './app.js';
 import { registerDataset } from './registry.js';
+import { loadPersistedDatasets } from './storage/datasetStore.js';
+import { ensureAdminUser } from './storage/adminStore.js';
+import { loadLogsFromDisk } from './admin/logger.js';
 import { existsSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import path from 'node:path';
@@ -8,24 +11,33 @@ const PORT = Number(process.env.PORT ?? 3000);
 const CONFIG_PATH =
   process.env.DB_API_CONFIG ?? path.resolve(process.cwd(), 'config.js');
 
-async function loadConfig() {
+async function loadConfigFile() {
   if (!existsSync(CONFIG_PATH)) {
-    console.warn(
-      `[db-to-api] No config at ${CONFIG_PATH}. Copy config.sample.js to config.js`,
-    );
     return;
   }
-
   const configUrl = pathToFileURL(CONFIG_PATH).href;
   await import(configUrl);
 }
 
 export { registerDataset };
 
-const app = createApp();
+async function bootstrap() {
+  await loadPersistedDatasets();
+  await loadConfigFile();
+  await ensureAdminUser();
+  await loadLogsFromDisk();
 
-await loadConfig();
+  const app = createApp();
+  app.listen(PORT, () => {
+    console.log(`[db-to-api] API: http://localhost:${PORT}`);
+    console.log(`[db-to-api] Admin GUI: http://localhost:${PORT}/admin/`);
+    console.log(
+      `[db-to-api] Default admin: ${process.env.ADMIN_USERNAME ?? 'admin'} / ${process.env.ADMIN_PASSWORD ? '(from env)' : 'admin'}`,
+    );
+  });
+}
 
-app.listen(PORT, () => {
-  console.log(`[db-to-api] listening on http://localhost:${PORT}`);
+bootstrap().catch((err) => {
+  console.error('[db-to-api] Failed to start:', err);
+  process.exit(1);
 });

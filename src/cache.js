@@ -31,7 +31,9 @@ export function cacheSet(key, value, ttlSeconds, namespace) {
 export function clearCache(namespace) {
   if (namespace) {
     stores.get(namespace)?.clear();
-  } else {
-    stores.clear();
+    return;
+  }
+  for (const store of stores.values()) {
+    store.clear();
   }
 }

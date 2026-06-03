@@ -36,6 +36,10 @@ export function createDriver(dataset) {
   return driver;
 }
 
+export function removeDriver(slug) {
+  driverCache.delete(slug);
+}
+
 export function clearDriverCache() {
   driverCache.clear();
 }

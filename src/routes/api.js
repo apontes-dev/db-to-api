@@ -35,17 +35,11 @@ apiRouter.get('/:db/:table/:column/:value.:format', handleApi);
 apiRouter.get('/:db/:table/:value.:format', handleApi);
 apiRouter.get('/:db/:table.:format', handleApi);
 
-apiRouter.use((err, _req, res, _next) => {
+apiRouter.use((err, req, res, _next) => {
   const status = err instanceof ApiError ? err.statusCode : 500;
   const message = err.message || 'Internal Server Error';
 
   if (res.headersSent) {
-    return;
-  }
-
-  const accepts = _req.accepts(['json', 'html', 'xml']);
-  if (accepts === 'html' && status === 404) {
-    res.status(status).type('text/html').send(`<h1>${message}</h1>`);
     return;
   }
 
