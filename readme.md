@@ -46,6 +46,18 @@ npm start
 
 Default login: `admin` / `admin` (override with `ADMIN_USERNAME` and `ADMIN_PASSWORD` env vars). Set `SESSION_SECRET` in production.
 
+### First-run sample database
+
+If no connections exist at startup (no `data/datasets.json` entries and no `config.js` datasets), the app automatically creates **`data/sample.db`** (SQLite) with demo tables and rows:
+
+| Table | Sample endpoints |
+|-------|------------------|
+| `users` | `/sample-data/users.json` |
+| `products` | `/sample-data/products.json` |
+| `orders` | `/sample-data/orders.json` |
+
+Disable with `DB_API_SKIP_SAMPLE_DB=1`.
+
 ## Management GUI
 
 The admin console (`/admin/`) provides:
@@ -116,6 +128,7 @@ Use the **dataset slug** in URLs (`facility-inspections`), not the underlying da
 | `ADMIN_PASSWORD` | `admin` | Initial admin password |
 | `SESSION_SECRET` | (dev default) | HMAC secret for session cookies |
 | `DB_API_CONFIG` | `./config.js` | Optional bootstrap config path |
+| `DB_API_SKIP_SAMPLE_DB` | — | Set to `1` to skip auto-creating the sample SQLite database |
 
 ## Development
 

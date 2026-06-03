@@ -3,6 +3,7 @@ import { registerDataset } from './registry.js';
 import { loadPersistedDatasets } from './storage/datasetStore.js';
 import { ensureAdminUser } from './storage/adminStore.js';
 import { loadLogsFromDisk } from './admin/logger.js';
+import { seedSampleDatabaseIfEmpty } from './bootstrap/sampleDatabase.js';
 import { existsSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import path from 'node:path';
@@ -24,6 +25,7 @@ export { registerDataset };
 async function bootstrap() {
   await loadPersistedDatasets();
   await loadConfigFile();
+  await seedSampleDatabaseIfEmpty();
   await ensureAdminUser();
   await loadLogsFromDisk();
 
